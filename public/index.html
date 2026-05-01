@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medblocks Device Readiness Command Center</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="ambient-glow ambient-one"></div>
+    <div class="ambient-glow ambient-two"></div>
+
+    <div class="page-shell">
+      <aside class="hero-panel">
+        <div class="brand-lockup">
+          <div class="brand-mark">M</div>
+          <div>
+            <p class="brand-name">Medblocks</p>
+            <p class="brand-subtitle">Readiness Command Center</p>
+          </div>
+        </div>
+
+        <div class="hero-copy-block">
+          <p class="eyebrow">Remote Session Assurance</p>
+          <h1>Launch every Medblocks session with verified device quality.</h1>
+          <p class="hero-copy">
+            Employees run a guided camera, microphone, internet, and lighting check before critical calls.
+            Admins get a live monitoring console with risk signals, readiness scoring, and captured proof.
+          </p>
+        </div>
+
+        <div class="hero-stat-grid">
+          <article class="hero-stat">
+            <span>Live oversight</span>
+            <strong>Auto-refresh admin analytics</strong>
+          </article>
+          <article class="hero-stat">
+            <span>Evidence</span>
+            <strong>Screenshot + short recording</strong>
+          </article>
+          <article class="hero-stat">
+            <span>Quality signals</span>
+            <strong>Speed, audio, video, lighting</strong>
+          </article>
+        </div>
+
+        <div class="hero-card">
+          <p class="hero-card-title">Access model</p>
+          <ul>
+            <li><strong>Employees:</strong> create an account with your `@medblocks.com` email</li>
+            <li><strong>Admin:</strong> remains a protected account and is not self-service</li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="app-panel">
+        <section id="auth-view" class="card auth-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Secure Access</p>
+              <h2>Sign in to the Medblocks readiness portal</h2>
+            </div>
+            <span class="badge">Protected workspace</span>
+          </div>
+          <div id="sso-panel" class="card sso-panel hidden">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">Employee Sign-in</p>
+                <h3 id="sso-title">Continue with Medblocks SSO</h3>
+              </div>
+              <span class="badge">OpenID Connect</span>
+            </div>
+            <p class="muted">Employees sign in with the company identity provider. Local password login remains available only for the protected admin account.</p>
+            <button id="sso-login-button" type="button">Continue with SSO</button>
+          </div>
+          <div class="auth-switch" role="tablist" aria-label="Authentication options">
+            <button id="show-login" class="auth-tab is-active" type="button">Sign in</button>
+            <button id="show-register" class="auth-tab" type="button">Create employee account</button>
+          </div>
+
+          <form id="login-form" class="stack auth-form">
+            <label>
+              <span>Email</span>
+              <input type="email" name="email" placeholder="you@medblocks.com" required />
+            </label>
+            <label>
+              <span>Password</span>
+              <input type="password" name="password" placeholder="Enter your password" required />
+            </label>
+            <button type="submit">Login</button>
+          </form>
+
+          <form id="register-form" class="stack auth-form hidden">
+            <label>
+              <span>Full name</span>
+              <input type="text" name="name" placeholder="Your full name" required />
+            </label>
+            <label>
+              <span>Medblocks email</span>
+              <input type="email" name="email" placeholder="you@medblocks.com" required />
+            </label>
+            <label>
+              <span>Department</span>
+              <input type="text" name="department" placeholder="Operations, Support, Sales..." required />
+            </label>
+            <label>
+              <span>Password</span>
+              <input type="password" name="password" placeholder="Minimum 8 characters" required />
+            </label>
+            <button type="submit">Create account</button>
+          </form>
+          <p class="muted auth-helper">Employee registration is limited to `@medblocks.com` email addresses.</p>
+          <p id="auth-error" class="error-text"></p>
+        </section>
+
+        <section id="employee-view" class="hidden stack-xl">
+          <div class="card masthead-card">
+            <div class="toolbar">
+              <div>
+                <p class="eyebrow">Employee Readiness</p>
+                <h2>Run your quality check before a Medblocks session</h2>
+              </div>
+              <div class="toolbar-actions">
+                <span class="badge success">Guided diagnostic</span>
+                <button class="secondary" id="logout-employee">Logout</button>
+              </div>
+            </div>
+            <p class="muted">
+              Allow camera, microphone, and screen permissions when prompted. Your score and proof are stored for admin review.
+            </p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Step 1</p>
+                  <h3>Run diagnostic</h3>
+                </div>
+                <button id="run-check">Start check</button>
+              </div>
+              <div id="status-log" class="status-log"></div>
+            </div>
+
+            <div class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Step 2</p>
+                  <h3>Review score</h3>
+                </div>
+                <span class="badge">Auto calculated</span>
+              </div>
+              <div id="score-output" class="score-grid"></div>
+              <label>
+                <span>Session notes</span>
+                <textarea id="session-notes" rows="4" placeholder="Optional context for the admin panel"></textarea>
+              </label>
+              <button class="secondary" id="submit-check" disabled>Submit result</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Camera</p>
+                  <h3>Live preview</h3>
+                </div>
+              </div>
+              <video id="camera-preview" autoplay playsinline muted></video>
+            </div>
+            <div class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Proof</p>
+                  <h3>Screen snapshot</h3>
+                </div>
+              </div>
+              <img id="screen-preview" alt="Screen capture preview" class="screen-preview" />
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="toolbar">
+              <div>
+                <p class="eyebrow">History</p>
+                <h3>Your submissions</h3>
+              </div>
+              <button class="secondary" id="refresh-employee">Refresh</button>
+            </div>
+            <div id="employee-submissions" class="submission-list"></div>
+          </div>
+        </section>
+
+        <section id="admin-view" class="hidden stack-xl">
+          <div class="admin-topbar">
+            <div class="card admin-hero-card">
+              <div class="toolbar">
+                <div>
+                  <p class="eyebrow">Admin Command Center</p>
+                  <h2>Medblocks readiness analytics dashboard</h2>
+                  <p class="muted">
+                    Track incoming quality checks in near real time, spot weak device setups early, and review session proof.
+                  </p>
+                </div>
+                <div class="toolbar-actions">
+                  <span class="badge live"><span class="pulse-dot"></span><span id="live-status-text">Live monitoring</span></span>
+                  <button class="secondary" id="logout-admin">Logout</button>
+                </div>
+              </div>
+              <div class="live-strip">
+                <div>
+                  <span class="live-strip-label">Auto refresh</span>
+                  <strong id="admin-live-sync">Waiting for first sync</strong>
+                </div>
+                <div>
+                  <span class="live-strip-label">Filters active</span>
+                  <strong id="admin-filter-summary">All submissions</strong>
+                </div>
+                <div>
+                  <span class="live-strip-label">Operational focus</span>
+                  <strong>Readiness, risk, proof</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="admin-summary" class="summary-grid"></div>
+
+          <div class="admin-analytics-grid">
+            <section class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Readiness Mix</p>
+                  <h3>Session health distribution</h3>
+                </div>
+              </div>
+              <div id="admin-health-mix" class="stack"></div>
+            </section>
+
+            <section class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Teams</p>
+                  <h3>Department leaderboard</h3>
+                </div>
+              </div>
+              <div id="admin-department-board" class="stack"></div>
+            </section>
+
+            <section class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Risk Radar</p>
+                  <h3>Top failure signals</h3>
+                </div>
+              </div>
+              <div id="admin-risk-board" class="stack"></div>
+            </section>
+
+            <section class="card stack">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Recent Activity</p>
+                  <h3>Latest incoming checks</h3>
+                </div>
+              </div>
+              <div id="admin-activity-feed" class="stack"></div>
+            </section>
+          </div>
+
+          <div class="card stack">
+            <div class="toolbar">
+              <div>
+                <p class="eyebrow">Review Queue</p>
+                <h3>Search, sort, and inspect submissions</h3>
+              </div>
+              <button class="secondary" id="refresh-admin">Refresh</button>
+            </div>
+            <div class="filter-grid">
+              <label>
+                <span>Search person or email</span>
+                <input id="admin-search" type="search" placeholder="Search by employee name or email" />
+              </label>
+              <label>
+                <span>Department</span>
+                <select id="admin-department-filter"></select>
+              </label>
+              <label>
+                <span>Readiness status</span>
+                <select id="admin-status-filter">
+                  <option value="all">All statuses</option>
+                  <option value="ready">Ready</option>
+                  <option value="watch">Watch</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </label>
+              <label>
+                <span>Sort by</span>
+                <select id="admin-sort-filter">
+                  <option value="latest">Latest first</option>
+                  <option value="highest">Highest score</option>
+                  <option value="lowest">Lowest score</option>
+                </select>
+              </label>
+            </div>
+            <div id="admin-submissions" class="submission-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

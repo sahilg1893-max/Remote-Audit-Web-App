@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: medblocks-readiness
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: ADMIN_EMAIL
+        value: admin@medblocks.com
+      - key: ADMIN_NAME
+        value: Medblocks Admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: OIDC_ISSUER_URL
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_PROVIDER_NAME
+        value: Medblocks SSO
+      - key: OIDC_SCOPES
+        value: openid profile email
+    disk:
+      name: app-storage
+      mountPath: /app/storage
+      sizeGB: 1

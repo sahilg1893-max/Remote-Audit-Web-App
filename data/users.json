@@ -1,0 +1,18 @@
+[
+  {
+    "id": "admin-1",
+    "name": "Medblocks Admin",
+    "email": "admin@medblocks.com",
+    "role": "admin",
+    "department": "Operations",
+    "passwordHash": "pbkdf2$sha512$100000$8ab041dc19f15e7fc05827016c5823f1$2185bf6e5bf07d8cd05c450662ed093e591c8e2e123ccdd71b59bdee6b4ef1ef1a6074ad8f868987d3fa0dbd0d8b15c6c0d580786c8651f5c8e11d86543d7cca"
+  },
+  {
+    "id": "f39dc60a-b5d5-4a39-a8de-6e817f18f4d6",
+    "name": "Sahil Gupta",
+    "email": "sahil@medblocks.com",
+    "role": "employee",
+    "department": "Ops",
+    "passwordHash": "pbkdf2$sha512$100000$f06f5eddbb2e25f4c327e6b740d60598$802805695709d6207b034dcd7291402a4d78be8c5e1d1c1eb39e17a81084003d60fccf1744ae197f902912173f44ea1c679f4d0e9fd6a703130d49ee7fe191dd"
+  }
+]

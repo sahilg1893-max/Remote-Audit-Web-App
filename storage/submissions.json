@@ -1,0 +1,74 @@
+[
+  {
+    "id": "9032972c-3bf7-4d0d-90ee-d31ee4aa5dac",
+    "employeeId": "f39dc60a-b5d5-4a39-a8de-6e817f18f4d6",
+    "employeeName": "Sahil Gupta",
+    "employeeEmail": "sahil@medblocks.com",
+    "department": "Ops",
+    "createdAt": "2026-05-01T07:10:29.138Z",
+    "notes": "",
+    "metrics": {
+      "speedMbps": "1436.41",
+      "audioScore": 50,
+      "videoScore": 64,
+      "lightScore": 75,
+      "cameraResolution": "640x480",
+      "cameraFrameRate": "30 fps",
+      "averageBrightness": 122,
+      "micLevel": 26
+    },
+    "totalScore": 74,
+    "evidence": {
+      "screenshotUrl": "/evidence/9032972c-3bf7-4d0d-90ee-d31ee4aa5dac-screen.png",
+      "recordingUrl": "/evidence/9032972c-3bf7-4d0d-90ee-d31ee4aa5dac-recording.webm"
+    }
+  },
+  {
+    "id": "539dd988-57ad-4170-9e0b-59ad78b7db91",
+    "employeeId": "f39dc60a-b5d5-4a39-a8de-6e817f18f4d6",
+    "employeeName": "Sahil Gupta",
+    "employeeEmail": "sahil@medblocks.com",
+    "department": "Ops",
+    "createdAt": "2026-04-24T12:20:15.460Z",
+    "notes": "",
+    "metrics": {
+      "speedMbps": "2107.69",
+      "audioScore": 25,
+      "videoScore": 100,
+      "lightScore": 100,
+      "cameraResolution": "1280x720",
+      "cameraFrameRate": "30 fps",
+      "averageBrightness": 156,
+      "micLevel": 6
+    },
+    "totalScore": 85,
+    "evidence": {
+      "screenshotUrl": "/evidence/539dd988-57ad-4170-9e0b-59ad78b7db91-screen.png",
+      "recordingUrl": "/evidence/539dd988-57ad-4170-9e0b-59ad78b7db91-recording.webm"
+    }
+  },
+  {
+    "id": "52a50251-32f1-4220-bed2-05c102843def",
+    "employeeId": "emp-1",
+    "employeeName": "Rohan Employee",
+    "employeeEmail": "employee@qualitycheck.local",
+    "department": "Support",
+    "createdAt": "2026-04-24T11:24:38.205Z",
+    "notes": "",
+    "metrics": {
+      "speedMbps": "1248.30",
+      "audioScore": 25,
+      "videoScore": 64,
+      "lightScore": 75,
+      "cameraResolution": "640x480",
+      "cameraFrameRate": "30 fps",
+      "averageBrightness": 146,
+      "micLevel": 5
+    },
+    "totalScore": 69,
+    "evidence": {
+      "screenshotUrl": "/evidence/52a50251-32f1-4220-bed2-05c102843def-screen.png",
+      "recordingUrl": "/evidence/52a50251-32f1-4220-bed2-05c102843def-recording.webm"
+    }
+  }
+]
