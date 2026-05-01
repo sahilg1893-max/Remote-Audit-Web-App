@@ -18,6 +18,8 @@ services:
         sync: false
       - key: APP_BASE_URL
         sync: false
+      - key: ENABLE_SSO
+        value: "false"
       - key: OIDC_ISSUER_URL
         sync: false
       - key: OIDC_CLIENT_ID

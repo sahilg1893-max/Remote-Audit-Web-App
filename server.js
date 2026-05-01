@@ -18,6 +18,7 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@medblocks.com";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 const ADMIN_NAME = process.env.ADMIN_NAME || "Medblocks Admin";
 const APP_BASE_URL = process.env.APP_BASE_URL || "";
+const ENABLE_SSO = process.env.ENABLE_SSO === "true";
 const OIDC_ISSUER_URL = process.env.OIDC_ISSUER_URL || "";
 const OIDC_CLIENT_ID = process.env.OIDC_CLIENT_ID || "";
 const OIDC_CLIENT_SECRET = process.env.OIDC_CLIENT_SECRET || "";
@@ -61,7 +62,7 @@ function ensureStorage() {
 }
 
 function isSsoEnabled() {
-  return Boolean(OIDC_ISSUER_URL && OIDC_CLIENT_ID && OIDC_CLIENT_SECRET);
+  return Boolean(ENABLE_SSO && OIDC_ISSUER_URL && OIDC_CLIENT_ID && OIDC_CLIENT_SECRET);
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
