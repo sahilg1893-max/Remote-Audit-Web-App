@@ -59,6 +59,7 @@ function ensureStorage() {
     fs.writeFileSync(SUBMISSIONS_FILE, "[]");
   }
   ensureAdminUser();
+  migrateSubmissionEvidence();
 }
 
 function isSsoEnabled() {
@@ -109,14 +110,16 @@ function getSsoCallbackUrl(req) {
 
 function ensureAdminUser() {
   const users = readJson(USERS_FILE, []);
-  const adminIndex = users.findIndex((user) => user.role === "admin");
+  const adminEmail = normalizeEmail(ADMIN_EMAIL);
+  const adminIndex = users.findIndex((user) => normalizeEmail(user.email) === adminEmail || user.role === "admin");
+  const existingAdmin = adminIndex >= 0 ? users[adminIndex] : null;
   const nextAdmin = {
-    id: adminIndex >= 0 ? users[adminIndex].id : "admin-1",
+    id: existingAdmin ? existingAdmin.id : "admin-1",
     name: ADMIN_NAME,
-    email: normalizeEmail(ADMIN_EMAIL),
+    email: adminEmail,
     role: "admin",
     department: "Operations",
-    passwordHash: hashPassword(ADMIN_PASSWORD),
+    passwordHash: existingAdmin?.passwordHash || hashPassword(ADMIN_PASSWORD),
   };
 
   if (adminIndex >= 0) {
@@ -125,8 +128,91 @@ function ensureAdminUser() {
     users.unshift(nextAdmin);
   }
 
-  const filtered = users.filter((user, index) => !(user.role === "admin" && index !== users.findIndex((entry) => entry.role === "admin")));
+  const filtered = users.filter((user, index) => {
+    if (index === adminIndex) return true;
+    if (normalizeEmail(user.email) === adminEmail) return false;
+    if (user.role === "admin") return false;
+    return true;
+  });
   writeJson(USERS_FILE, filtered);
+}
+
+function mimeToExtension(mime) {
+  if (mime.includes("webm")) return ".webm";
+  if (mime.includes("png")) return ".png";
+  if (mime.includes("jpeg") || mime.includes("jpg")) return ".jpg";
+  return ".bin";
+}
+
+function parseDataUrl(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+    return null;
+  }
+  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) return null;
+  return {
+    mime: match[1],
+    base64: match[2],
+  };
+}
+
+function buildDataUrlFromFile(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  const ext = path.extname(filePath).toLowerCase();
+  const mime = ext === ".png"
+    ? "image/png"
+    : ext === ".jpg" || ext === ".jpeg"
+      ? "image/jpeg"
+      : ext === ".webm"
+        ? "video/webm"
+        : "application/octet-stream";
+  const base64 = fs.readFileSync(filePath).toString("base64");
+  return `data:${mime};base64,${base64}`;
+}
+
+function buildLegacyEvidencePath(evidenceUrl) {
+  if (!evidenceUrl || typeof evidenceUrl !== "string" || !evidenceUrl.startsWith("/evidence/")) {
+    return null;
+  }
+  return path.join(EVIDENCE_DIR, path.basename(evidenceUrl));
+}
+
+function migrateSubmissionEvidence() {
+  const submissions = readJson(SUBMISSIONS_FILE, []);
+  let changed = false;
+
+  for (const submission of submissions) {
+    submission.evidence = submission.evidence || {};
+
+    if (!submission.evidence.screenshotDataUrl && submission.evidence.screenshotUrl) {
+      const legacyPath = buildLegacyEvidencePath(submission.evidence.screenshotUrl);
+      const dataUrl = legacyPath ? buildDataUrlFromFile(legacyPath) : null;
+      if (dataUrl) {
+        submission.evidence.screenshotDataUrl = dataUrl;
+        changed = true;
+      }
+    }
+
+    if (!submission.evidence.recordingDataUrl && submission.evidence.recordingUrl) {
+      const legacyPath = buildLegacyEvidencePath(submission.evidence.recordingUrl);
+      const dataUrl = legacyPath ? buildDataUrlFromFile(legacyPath) : null;
+      if (dataUrl) {
+        submission.evidence.recordingDataUrl = dataUrl;
+        changed = true;
+      }
+    }
+
+    if (submission.evidence.screenshotDataUrl) {
+      submission.evidence.screenshotUrl = `/api/evidence/${submission.id}/screenshot`;
+    }
+    if (submission.evidence.recordingDataUrl) {
+      submission.evidence.recordingUrl = `/api/evidence/${submission.id}/recording`;
+    }
+  }
+
+  if (changed) {
+    writeJson(SUBMISSIONS_FILE, submissions);
+  }
 }
 
 function readJson(filePath, fallback) {
@@ -197,6 +283,20 @@ function withoutPassword(user) {
   if (!user) return null;
   const { password, passwordHash, ...safeUser } = user;
   return safeUser;
+}
+
+function withoutEmbeddedEvidence(submission) {
+  if (!submission) return submission;
+  const evidence = submission.evidence || {};
+  return {
+    ...submission,
+    evidence: {
+      screenshotUrl: evidence.screenshotUrl || null,
+      recordingUrl: evidence.recordingUrl || null,
+      screenshotAvailable: Boolean(evidence.screenshotDataUrl || evidence.screenshotUrl),
+      recordingAvailable: Boolean(evidence.recordingDataUrl || evidence.recordingUrl),
+    },
+  };
 }
 
 function createEmployeeAccount(payload) {
@@ -448,27 +548,61 @@ async function finishSso(req, res, url) {
 }
 
 function saveDataUrl(dataUrl, submissionId, label) {
-  if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+  const parsed = parseDataUrl(dataUrl);
+  if (!parsed) {
     return null;
   }
-
-  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) return null;
-
-  const mime = match[1];
-  const base64 = match[2];
-  const ext = mime.includes("webm")
-    ? ".webm"
-    : mime.includes("png")
-      ? ".png"
-      : mime.includes("jpeg") || mime.includes("jpg")
-        ? ".jpg"
-        : ".bin";
+  const ext = mimeToExtension(parsed.mime);
 
   const filename = `${submissionId}-${label}${ext}`;
   const outputPath = path.join(EVIDENCE_DIR, filename);
-  fs.writeFileSync(outputPath, Buffer.from(base64, "base64"));
-  return `/evidence/${filename}`;
+  fs.writeFileSync(outputPath, Buffer.from(parsed.base64, "base64"));
+  return `/api/evidence/${submissionId}/${label === "screen" ? "screenshot" : "recording"}`;
+}
+
+function getSubmissionEvidence(submissionId, type) {
+  const submissions = readJson(SUBMISSIONS_FILE, []);
+  const submission = submissions.find((entry) => entry.id === submissionId);
+  if (!submission) return null;
+
+  const dataUrl = type === "screenshot"
+    ? submission.evidence?.screenshotDataUrl
+    : submission.evidence?.recordingDataUrl;
+  if (dataUrl) {
+    const parsed = parseDataUrl(dataUrl);
+    if (parsed) {
+      return {
+        contentType: parsed.mime,
+        buffer: Buffer.from(parsed.base64, "base64"),
+      };
+    }
+  }
+
+  const legacyUrl = type === "screenshot"
+    ? submission.evidence?.screenshotUrl
+    : submission.evidence?.recordingUrl;
+  const legacyPath = buildLegacyEvidencePath(legacyUrl);
+  if (legacyPath && fs.existsSync(legacyPath)) {
+    return {
+      contentType: mimeTypes[path.extname(legacyPath).toLowerCase()] || "application/octet-stream",
+      buffer: fs.readFileSync(legacyPath),
+    };
+  }
+
+  return null;
+}
+
+function resolveLoginUser(email, password) {
+  const users = readJson(USERS_FILE, []);
+  const normalizedEmail = normalizeEmail(email);
+  const matches = users.filter((entry) => normalizeEmail(entry.email) === normalizedEmail);
+  const authenticated = matches.filter((entry) => verifyPassword(password, entry));
+  if (!authenticated.length) return null;
+
+  const adminEmail = normalizeEmail(ADMIN_EMAIL);
+  return authenticated.find((entry) => entry.role === "admin" && normalizeEmail(entry.email) === adminEmail)
+    || authenticated.find((entry) => entry.role === "admin")
+    || authenticated[0];
 }
 
 function scoreFromRange(value, good, okay) {
@@ -513,6 +647,8 @@ function createSubmission(user, payload) {
     },
     totalScore,
     evidence: {
+      screenshotDataUrl: payload.evidence?.screenshotDataUrl || null,
+      recordingDataUrl: payload.evidence?.recordingDataUrl || null,
       screenshotUrl,
       recordingUrl,
     },
@@ -548,9 +684,7 @@ function handleApi(req, res, url) {
     collectBody(req)
       .then((body) => {
         const { email, password } = JSON.parse(body || "{}");
-        const users = readJson(USERS_FILE, []);
-        const normalizedEmail = normalizeEmail(email);
-        const user = users.find((entry) => normalizeEmail(entry.email) === normalizedEmail);
+        const user = resolveLoginUser(email, password);
         if (!user || !verifyPassword(password, user)) {
           sendJson(res, 401, { error: "Invalid email or password." });
           return;
@@ -611,6 +745,20 @@ function handleApi(req, res, url) {
 
   const user = getSessionUser(req);
 
+  const evidenceMatch = url.pathname.match(/^\/api\/evidence\/([^/]+)\/(screenshot|recording)$/);
+  if (req.method === "GET" && evidenceMatch) {
+    const [, submissionId, type] = evidenceMatch;
+    const evidence = getSubmissionEvidence(submissionId, type);
+    if (!evidence) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Evidence unavailable");
+      return true;
+    }
+    res.writeHead(200, { "Content-Type": evidence.contentType, "Cache-Control": "no-store" });
+    res.end(evidence.buffer);
+    return true;
+  }
+
   if (req.method === "GET" && url.pathname === "/api/submissions") {
     if (!user) {
       sendJson(res, 401, { error: "Authentication required." });
@@ -620,7 +768,7 @@ function handleApi(req, res, url) {
     const visible = user.role === "admin"
       ? submissions
       : submissions.filter((submission) => submission.employeeId === user.id);
-    sendJson(res, 200, { submissions: visible });
+    sendJson(res, 200, { submissions: visible.map(withoutEmbeddedEvidence) });
     return true;
   }
 
