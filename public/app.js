@@ -400,6 +400,10 @@ async function runDiagnostic() {
 
 function formatSubmission(submission, isAdmin = false) {
   const status = statusFromScore(submission.totalScore);
+  const screenshotAvailable = Boolean(submission.evidence?.screenshotAvailable ?? submission.evidence?.screenshotUrl);
+  const recordingAvailable = Boolean(submission.evidence?.recordingAvailable ?? submission.evidence?.recordingUrl);
+  const evidenceReady = screenshotAvailable && recordingAvailable;
+  const evidencePartial = screenshotAvailable || recordingAvailable;
   const evidenceLinks = [
     submission.evidence.screenshotUrl
       ? `<a href="${submission.evidence.screenshotUrl}" target="_blank" rel="noreferrer">Open screenshot</a>`
@@ -416,7 +420,10 @@ function formatSubmission(submission, isAdmin = false) {
           <h3>${escapeHtml(isAdmin ? submission.employeeName : "Self-check submission")}</h3>
           <p class="muted">${new Date(submission.createdAt).toLocaleString()} · ${relativeTime(submission.createdAt)}</p>
         </div>
-        <span class="status-chip ${status}">${statusLabel(submission.totalScore)} · ${submission.totalScore}/100</span>
+        <div class="submission-status-group">
+          ${isAdmin ? `<span class="status-chip evidence-chip ${evidenceReady ? "ready" : evidencePartial ? "watch" : "critical"}">${evidenceReady ? "Evidence complete" : evidencePartial ? "Evidence partial" : "Evidence missing"}</span>` : ""}
+          <span class="status-chip ${status}">${statusLabel(submission.totalScore)} · ${submission.totalScore}/100</span>
+        </div>
       </div>
       <div class="submission-meta">
         <span class="pill">Internet ${submission.metrics.speedMbps} Mbps</span>
@@ -426,6 +433,8 @@ function formatSubmission(submission, isAdmin = false) {
         <span class="pill">Camera ${escapeHtml(submission.metrics.cameraResolution)}</span>
         <span class="pill">FPS ${escapeHtml(submission.metrics.cameraFrameRate)}</span>
         <span class="pill">Mic Level ${submission.metrics.micLevel}</span>
+        ${isAdmin ? `<span class="pill evidence-pill ${screenshotAvailable ? "available" : "missing"}">Screenshot ${screenshotAvailable ? "available" : "missing"}</span>` : ""}
+        ${isAdmin ? `<span class="pill evidence-pill ${recordingAvailable ? "available" : "missing"}">Recording ${recordingAvailable ? "available" : "missing"}</span>` : ""}
       </div>
       ${isAdmin ? `<p><strong>${escapeHtml(submission.employeeEmail)}</strong> · ${escapeHtml(submission.department || "Unknown department")}</p>` : ""}
       <p class="submission-notes">${escapeHtml(submission.notes || "No notes were provided for this session.")}</p>
