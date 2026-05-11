@@ -9,7 +9,9 @@ const HOST = process.env.HOST || "0.0.0.0";
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, "public");
 const DATA_DIR = path.join(ROOT, "data");
-const STORAGE_DIR = path.join(ROOT, "storage");
+const STORAGE_DIR = process.env.STORAGE_DIR
+  ? path.resolve(process.env.STORAGE_DIR)
+  : path.join(ROOT, "storage");
 const EVIDENCE_DIR = path.join(STORAGE_DIR, "evidence");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SUBMISSIONS_FILE = path.join(STORAGE_DIR, "submissions.json");
